@@ -1,0 +1,650 @@
+/* ═══════════════════════════════════════════════
+   RESCUE — ศูนย์กู้ภัย / แผนที่สนาม (หลังบ้าน)
+   โครงเลียนแบบ STAFF DASHBOARD แต่เน้นโทนเร่งด่วน (ส้ม/แดง)
+   ═══════════════════════════════════════════════ */
+.rsc-page { min-height: 100vh; background: var(--bg); display: flex; flex-direction: column; }
+
+.rsc-topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  background: var(--navy); color: #fff; padding: 14px 24px;
+  border-bottom: 3px solid #EA580C;
+}
+.rsc-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: #fff; }
+.rsc-brand img { width: 40px; height: 40px; border-radius: 10px; }
+.rsc-brand-1 { font-size: 16px; font-weight: 800; }
+.rsc-brand-2 { font-size: 12px; opacity: .8; }
+.rsc-user { display: flex; align-items: center; gap: 14px; }
+.rsc-user-info { text-align: right; }
+.rsc-user-name { font-size: 14px; font-weight: 700; }
+.rsc-user-role { font-size: 11px; opacity: .8; }
+.rsc-logout {
+  background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.25);
+  border-radius: var(--radius-sm); padding: 8px 16px; font-size: 13px; font-weight: 700;
+  cursor: pointer; font-family: inherit; transition: background var(--transition);
+}
+.rsc-logout:hover { background: rgba(255,255,255,.22); }
+
+.rsc-main { flex: 1; max-width: 1100px; width: 100%; margin: 0 auto; padding: 24px; }
+
+/* แถบสรุป */
+.rsc-summary { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 24px; }
+.rsc-stat {
+  background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  padding: 18px 20px; display: flex; flex-direction: column; gap: 4px; border-left: 4px solid var(--border);
+}
+.rsc-stat.pending { border-left-color: #EA580C; }
+.rsc-stat.enroute { border-left-color: var(--blue); }
+.rsc-stat.enroute .rsc-stat-v svg { fill: var(--blue); }
+.rsc-stat.patient { border-left-color: var(--red); }
+.rsc-stat.patient .rsc-stat-v svg { fill: var(--red); }
+.rsc-stat.done { border-left-color: #0E7490; }
+.rsc-stat.done .rsc-stat-v svg { fill: #0E7490; }
+.rsc-stat.idle { border-left-color: var(--green); }
+.rsc-stat-v {
+  font-family: 'Noto Serif Thai', serif; font-size: 28px; font-weight: 900; color: var(--navy);
+  display: flex; align-items: center; gap: 8px;
+}
+.rsc-stat-l { font-size: 13px; color: var(--gray); font-weight: 500; }
+
+/* การ์ดหลัก */
+.rsc-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.rsc-card-head { padding: 18px 20px; border-bottom: 1px solid var(--border); }
+.rsc-card-head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rsc-card-head h2 { font-family: 'Noto Serif Thai', serif; font-size: 18px; font-weight: 800; color: var(--navy); }
+.rsc-card-sub { font-size: 12px; color: var(--gray); }
+.rsc-empty { padding: 48px; text-align: center; color: var(--gray); }
+
+/* คิวคำขอ */
+.rsc-queue { list-style: none; margin: 0; padding: 0; }
+.rsc-req { padding: 16px 20px; border-top: 1px solid var(--border); }
+.rsc-req:first-child { border-top: none; }
+.rsc-req.pending { background: #FFF7ED; }
+.rsc-req.dim { opacity: .6; }
+
+/* ป้ายระดับความเร่งด่วนในคิวรับ + แถบสีซ้ายการ์ด ให้เห็นลำดับด่วนแต่ไกล */
+.rsc-req.prio-critical { border-left: 4px solid var(--red); }
+.rsc-req.prio-high { border-left: 4px solid #D97706; }
+.rsc-prio { font-size: 11px; font-weight: 800; padding: 2px 9px; border-radius: 10px; white-space: nowrap; }
+.rsc-prio.critical { color: #fff; background: var(--red); }
+.rsc-prio.high { color: #fff; background: #D97706; }
+
+.rsc-req-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.rsc-req-id { display: flex; align-items: center; gap: 10px; }
+.rsc-zone { font-size: 15px; font-weight: 800; color: var(--navy); }
+.rsc-code { font-family: ui-monospace, monospace; font-size: 12px; color: var(--gray); font-weight: 600; }
+.rsc-src { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+.rsc-src.app { color: var(--blue); background: var(--blue-l); }
+.rsc-src.staff { color: #7C3AED; background: #F3E8FF; }
+.rsc-src.manual { color: var(--gray); background: var(--bg); border: 1px solid var(--border); }
+.rsc-unverified { font-size: 11px; font-weight: 800; color: #B45309; background: #FEF3C7; padding: 2px 8px; border-radius: 10px; }
+.rsc-owner { font-size: 12.5px; font-weight: 600; color: var(--slate); margin-top: 4px; }
+
+.rsc-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 20px; white-space: nowrap;
+}
+.rsc-badge.pending { background: #FFEDD5; color: #C2410C; }
+.rsc-badge.pending svg { fill: #C2410C; }
+.rsc-badge.assigned { background: var(--blue-l); color: var(--blue); }
+.rsc-badge.assigned svg { fill: var(--blue); }
+.rsc-badge.done { background: #ECFEFF; color: #0E7490; }
+.rsc-badge.done svg { fill: #0E7490; }
+.rsc-badge.cancelled { background: #FEF2F2; color: #B91C1C; }
+.rsc-badge.cancelled svg { fill: #B91C1C; }
+
+.rsc-req-mid { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.rsc-people { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 700; color: var(--navy); }
+.rsc-people svg { fill: var(--gray); }
+.rsc-tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 12px;
+}
+.rsc-tag.patient { background: var(--red-l); color: var(--red); }
+.rsc-tag.patient svg { fill: var(--red); }
+.rsc-tag.vuln { background: #FEF3C7; color: #B45309; }
+.rsc-tag.vuln svg { fill: #B45309; }
+
+.rsc-req-pickup { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--slate); margin-bottom: 4px; }
+.rsc-req-pickup svg { fill: #EA580C; flex-shrink: 0; }
+.rsc-maplink { color: var(--blue); text-decoration: none; font-weight: 700; font-size: 12px; white-space: nowrap; background: none; border: none; padding: 0; cursor: pointer; }
+.rsc-maplink:hover { text-decoration: underline; }
+
+/* popup แผนที่จุดรับ — ซ้อนเหนือ modal รายละเอียดคำขอ */
+.rsc-map-overlay { z-index: 1100; }
+.rsc-pickup-map { width: 100%; height: 320px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+.rsc-pickup-coords { margin-top: 10px; font-size: 12.5px; color: var(--gray); }
+.rsc-map-modal .rsc-maplink { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; }
+.rsc-req-trip { font-size: 13px; color: var(--gray); margin-bottom: 4px; }
+.rsc-req-trip strong { color: var(--navy); }
+.rsc-req-veh {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600;
+  color: var(--blue); background: var(--blue-l); padding: 5px 10px; border-radius: 8px; margin-top: 2px;
+}
+.rsc-req-veh svg { fill: var(--blue); }
+
+/* อ่านเสริม */
+.rsc-more {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 10px;
+  background: none; border: none; cursor: pointer; font-family: inherit;
+  font-size: 12.5px; font-weight: 700; color: var(--blue); padding: 0;
+}
+.rsc-more svg { fill: var(--blue); transition: transform .15s; }
+.rsc-more svg.rot { transform: rotate(90deg); }
+.rsc-detail {
+  margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px;
+  background: var(--bg); border-radius: var(--radius-sm); padding: 12px 14px;
+}
+.rsc-detail > div { display: flex; flex-direction: column; gap: 1px; font-size: 13px; }
+.rsc-detail span { font-size: 11px; color: var(--gray); }
+.rsc-detail strong { color: var(--navy); font-weight: 700; }
+.rsc-detail a { color: var(--blue); text-decoration: none; font-weight: 600; }
+.rsc-detail .mono { font-family: ui-monospace, monospace; font-size: 12px; }
+
+/* ปุ่มในคำขอ */
+.rsc-req-actions { display: flex; gap: 8px; margin-top: 12px; }
+.rsc-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: 14px; font-weight: 700; padding: 10px 16px; border-radius: 9px; min-height: 42px;
+  cursor: pointer; font-family: inherit; border: 1px solid transparent;
+  transition: filter .15s, background var(--transition), border-color var(--transition);
+}
+.rsc-btn.primary { background: #EA580C; color: #fff; }
+.rsc-btn.primary:hover { filter: brightness(.94); }
+.rsc-btn.done { background: var(--green); color: #fff; }
+.rsc-btn.done:hover { filter: brightness(.94); }
+.rsc-btn.done svg { fill: #fff; }
+.rsc-btn.ghost { background: var(--white); color: var(--gray); border-color: var(--border); }
+.rsc-btn.ghost:hover { border-color: #FCA5A5; color: #B91C1C; background: #FEF2F2; }
+.rsc-btn.verify { background: #FEF3C7; color: #B45309; border-color: #FDE68A; }
+.rsc-btn.verify:hover { background: #FDE68A; }
+.rsc-btn.verify svg { fill: #B45309; }
+.rsc-btn.claim { background: var(--navy); color: #fff; }
+.rsc-btn.claim:hover { filter: brightness(1.1); }
+.rsc-btn.claim svg { fill: #fff; }
+
+/* ปุ่ม "เครื่องมือ" บน toolbar แผนที่ — อ่านง่าย คอนทราสต์สูง ไม่กำกวมเหมือน ghost */
+.rsc-btn.tool { background: var(--white); color: var(--navy); border-color: #CBD5E1; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+.rsc-btn.tool:hover { background: #F1F5F9; border-color: #94A3B8; color: var(--navy); }
+.rsc-btn.tool.on { background: var(--green); color: #fff; border-color: var(--green); box-shadow: 0 2px 8px rgba(22,163,74,.35); }
+.rsc-btn.tool.on:hover { filter: brightness(.96); background: var(--green); color: #fff; }
+.rsc-btn.tool.danger { color: #B91C1C; border-color: #FCA5A5; }
+.rsc-btn.tool.danger:hover { background: #FEF2F2; border-color: #EF4444; color: #B91C1C; }
+
+/* แจ้งเตือนคำขอซ้ำ (dedupe) */
+.rsc-dup-warn {
+  background: #FFFBEB; border: 1px solid #FDE68A; border-radius: var(--radius-sm);
+  padding: 12px 14px; font-size: 13px; color: #92400E;
+}
+.rsc-dup-head { display: flex; align-items: center; gap: 6px; font-weight: 800; margin-bottom: 6px; }
+.rsc-dup-head svg { fill: #B45309; }
+.rsc-dup-warn ul { margin: 0; padding-left: 18px; }
+.rsc-dup-warn li { line-height: 1.6; }
+.rsc-dup-actions { display: flex; gap: 8px; }
+
+/* โมดัลรายละเอียดคำขอ (ใช้ซ้ำหลายที่) */
+.rsc-modal-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; }
+.rsc-modal-backdrop { position: absolute; inset: 0; background: rgba(15,23,42,.55); }
+.rsc-modal {
+  position: relative; background: var(--white); border-radius: var(--radius-lg);
+  width: 100%; max-width: 520px; max-height: 85vh; overflow: hidden; display: flex; flex-direction: column;
+  box-shadow: 0 24px 60px rgba(0,0,0,.3);
+}
+.rsc-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--border); }
+.rsc-modal-title { font-family: 'Noto Serif Thai', serif; font-size: 18px; font-weight: 800; color: var(--navy); }
+.rsc-modal-sub { font-size: 12.5px; color: var(--gray); margin-top: 2px; }
+.rsc-modal-close { background: none; border: none; cursor: pointer; color: var(--gray); padding: 4px; line-height: 0; }
+.rsc-modal-close svg { fill: var(--gray); }
+.rsc-modal-body { padding: 16px 20px; overflow-y: auto; }
+.rsc-modal-empty { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 32px; color: var(--gray); font-size: 14px; }
+.rsc-modal-empty svg { fill: var(--gray); }
+
+/* ═══ RescueBar — แถบติดตามคำขอกู้ภัยของผู้ใช้ (ใต้ navbar ทุกหน้า) ═══ */
+.rescue-bar {
+  background: #FFF7ED; border-bottom: 1px solid #FED7AA;
+  position: sticky; top: 64px; z-index: 289;
+}
+.rsb-inner {
+  max-width: 1440px; margin: 0 auto;
+  padding: 10px clamp(16px, 4vw, 48px);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.rsb-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.rsb-badge {
+  display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+  background: #EA580C; color: #fff; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 20px;
+}
+.rsb-badge svg { fill: #fff; }
+.rsb-text { font-size: 13px; color: #7C2D12; min-width: 0; }
+.rsb-text strong { color: #C2410C; }
+.rsb-code { font-family: ui-monospace, monospace; font-weight: 700; }
+.rsb-meta { color: #9A3412; }
+.rsb-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.rsb-link { font-size: 13px; font-weight: 700; color: #C2410C; text-decoration: none; }
+.rsb-link:hover { text-decoration: underline; }
+.rsb-cancel {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: #fff; border: 1px solid #FED7AA; color: var(--slate);
+  font-family: inherit; font-size: 12px; font-weight: 600;
+  padding: 6px 12px; border-radius: var(--radius-sm); cursor: pointer; transition: all var(--transition);
+}
+.rsb-cancel:hover { border-color: var(--red); color: var(--red); }
+.rsb-cancel svg { fill: currentColor; }
+@media (max-width: 640px) {
+  .rsb-inner { flex-direction: column; align-items: stretch; gap: 8px; }
+  .rsb-right { justify-content: space-between; }
+}
+
+/* แท็บ */
+.rsc-tabs { display: flex; gap: 4px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
+.rsc-tab {
+  background: none; border: none; cursor: pointer; font-family: inherit;
+  font-size: 14px; font-weight: 700; color: var(--gray); padding: 10px 18px;
+  border-bottom: 3px solid transparent; margin-bottom: -1px; transition: color var(--transition), border-color var(--transition);
+}
+.rsc-tab:hover { color: var(--navy); }
+.rsc-tab.active { color: #EA580C; border-bottom-color: #EA580C; }
+
+/* pill สถานะ % (ใช้ใน StatsTab — แนวโน้มศูนย์) */
+.rsc-vpill { display: inline-flex; align-items: center; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 20px; white-space: nowrap; }
+.rsc-vpill.idle { background: #DCFCE7; color: #15803D; }
+.rsc-vpill.enroute { background: var(--blue-l); color: var(--blue); }
+.rsc-vpill.maintenance { background: #F1F5F9; color: var(--gray); }
+
+/* สถิติ — KPI */
+.rsc-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.rsc-kpi { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; text-align: center; }
+.rsc-kpi-v { font-family: 'Noto Serif Thai', serif; font-size: 32px; font-weight: 900; color: #EA580C; }
+.rsc-kpi-l { font-size: 13px; color: var(--gray); margin-top: 2px; }
+
+/* สถิติ — แท่งภาระงานต่อโซน */
+.rsc-bars { padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+.rsc-bar-row { display: grid; grid-template-columns: 90px 1fr auto; align-items: center; gap: 12px; }
+.rsc-bar-label { font-size: 13px; font-weight: 700; color: var(--navy); }
+.rsc-bar-track { height: 12px; background: var(--bg); border-radius: 6px; overflow: hidden; }
+.rsc-bar-fill { height: 100%; background: linear-gradient(90deg, #FB923C, #EA580C); border-radius: 6px; }
+.rsc-bar-val { font-size: 12px; color: var(--gray); white-space: nowrap; }
+
+/* สถิติ — แนวโน้มศูนย์ */
+.rsc-trend { list-style: none; margin: 0; padding: 0; }
+.rsc-trend li { padding: 14px 20px; border-top: 1px solid var(--border); }
+.rsc-trend li:first-child { border-top: none; }
+.rsc-trend-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.rsc-trend-head strong { font-size: 14px; color: var(--navy); }
+.rsc-trend-rec { font-size: 13px; color: var(--slate); line-height: 1.5; }
+
+/* ฟอร์มแจ้งเหตุ */
+.rsc-form { display: flex; flex-direction: column; gap: 14px; }
+.rsc-form-field { display: flex; flex-direction: column; gap: 6px; }
+.rsc-form-field > label { font-size: 13px; font-weight: 700; color: var(--navy); }
+.rsc-form-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.rsc-input {
+  font-family: inherit; font-size: 14px; color: var(--navy);
+  border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px;
+  background: var(--white); width: 100%;
+}
+.rsc-input:focus { outline: none; border-color: #EA580C; }
+.rsc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.rsc-chip {
+  font-family: inherit; font-size: 13px; font-weight: 700; color: var(--gray);
+  border: 1px solid var(--border); background: var(--white); border-radius: 20px;
+  padding: 7px 14px; cursor: pointer; transition: all var(--transition);
+}
+.rsc-chip:hover { border-color: #CBD5E1; }
+.rsc-chip.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+.rsc-chip.on.danger { background: var(--red); border-color: var(--red); }
+.rsc-counter { display: inline-flex; align-items: center; gap: 14px; }
+.rsc-counter button {
+  width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--white); font-size: 18px; font-weight: 700; color: var(--navy); cursor: pointer;
+}
+.rsc-counter span { font-size: 15px; font-weight: 700; color: var(--navy); min-width: 56px; text-align: center; }
+.rsc-form-err { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #B91C1C; font-weight: 600; }
+.rsc-form-err svg { fill: #B91C1C; }
+.rsc-form-submit { justify-content: center; }
+
+@media (max-width: 1100px) { .rsc-summary { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 900px) { .rsc-summary { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) {
+  .rsc-topbar { flex-wrap: wrap; padding: 12px 16px; }
+  .rsc-user-info { display: none; }
+  .rsc-main { padding: 16px; }
+  .rsc-summary { gap: 12px; }
+  .rsc-stat-v { font-size: 24px; }
+  .rsc-detail { grid-template-columns: 1fr; }
+  .rsc-req-actions { flex-wrap: wrap; }
+  .rsc-kpis { grid-template-columns: 1fr; }
+  .rsc-tab { padding: 10px 12px; font-size: 13px; }
+  .rsc-bar-row { grid-template-columns: 72px 1fr; }
+  .rsc-bar-val { grid-column: 2; }
+}
+
+@keyframes rtSlideIn {
+  from { opacity: 0; transform: translateX(40px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* ═══════════════════════════════════════════════
+   RESCUE DETAIL MODAL — ดูสถานะเต็มจากปุ่ม "ดูสถานะ" บนแถบบน (ใช้ได้ทุกคน รวมคนไม่ล็อกอิน)
+   ═══════════════════════════════════════════════ */
+.rescue-detail-overlay {
+  position: fixed; inset: 0; z-index: 820;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.rescue-detail-backdrop { position: absolute; inset: 0; background: rgba(15,23,42,.6); backdrop-filter: blur(4px); }
+.rescue-detail-modal {
+  position: relative; z-index: 1; background: #fff;
+  width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto;
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+  animation: rtSlideIn .25s cubic-bezier(.34,1.56,.64,1);
+}
+.rescue-detail-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 18px; border-bottom: 1px solid #E2E8F0; position: sticky; top: 0; background: #fff;
+}
+.rescue-detail-title { font-size: 16px; font-weight: 800; color: var(--navy); }
+.rescue-detail-close {
+  background: none; border: none; color: #94A3B8; cursor: pointer; padding: 4px;
+  display: inline-flex; border-radius: var(--radius-sm); transition: all var(--transition);
+}
+.rescue-detail-close:hover { background: #F1F5F9; color: var(--slate); }
+.rescue-detail-close svg { fill: currentColor; }
+.rescue-detail-body { padding: 16px 18px 20px; }
+.rescue-detail-meta {
+  display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px;
+  padding: 12px 14px; background: #F8FAFC; border-radius: var(--radius);
+}
+.rescue-detail-meta > div { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; }
+.rescue-detail-meta span { color: var(--slate); flex-shrink: 0; }
+.rescue-detail-meta strong { color: var(--navy); text-align: right; }
+
+/* ปุ่ม "ดูทั้งหมด" ต่อการ์ดในคิวรับ → เปิดรายละเอียดไปยืนยัน/รับเรื่องข้างใน */
+.rsc-view-btn {
+  width: 100%; margin-top: 4px; cursor: pointer;
+  background: var(--navy); border: none; color: #fff;
+  font-family: inherit; font-size: 13px; font-weight: 700;
+  padding: 9px 14px; border-radius: var(--radius-sm); transition: all var(--transition);
+}
+.rsc-view-btn:hover { background: var(--navy-2); }
+
+/* ปุ่มจัดการในหน้ารายละเอียดคำขอ — เรียงเป็นคอลัมน์ เต็มความกว้าง */
+.rsc-detail-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.rsc-detail-actions .rsc-btn { width: 100%; justify-content: center; }
+.rsc-detail-map { display: inline-flex; align-items: center; gap: 5px; margin-top: 12px; }
+
+/* ===== แผนที่สนามกู้ภัย (RescueMap) ===== */
+.rsc-map-wrap { display: flex; flex-direction: column; gap: 10px; }
+.rsc-map-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rsc-map-toolbar .rsc-btn { min-height: 46px; padding: 11px 18px; font-size: 14.5px; border-radius: 10px; }
+.rsc-map-legend { display: flex; align-items: center; gap: 12px; margin-left: auto; font-size: 12.5px; color: var(--slate); flex-wrap: wrap; }
+.rsc-map-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.rsc-map-legend i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.rsc-map-err { display: flex; align-items: center; gap: 6px; background: #FEF2F2; color: #B91C1C; border: 1px solid #FCA5A5; padding: 8px 12px; border-radius: 8px; font-size: 13px; }
+.rsc-map-stage { position: relative; display: flex; align-items: stretch; gap: 12px; }
+.rsc-map-mapbox { position: relative; flex: 1; min-width: 0; }
+.rsc-map-canvas { width: 100%; height: 64vh; min-height: 420px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); z-index: 0; }
+/* แผงรายละเอียดข้างแผนที่ (ไม่บังแผนที่อีกต่อไป) */
+.rsc-map-side {
+  width: 360px; flex-shrink: 0; max-height: 64vh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.rsc-map-route {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 500;
+  display: inline-flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--border);
+  padding: 8px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; box-shadow: 0 4px 14px rgba(0,0,0,.15);
+}
+.rsc-map-route button { border: none; background: #F1F5F9; width: 22px; height: 22px; border-radius: 50%; cursor: pointer; color: var(--gray); }
+
+/* การ์ดรายละเอียด — อยู่ในแผงข้างแผนที่ (in-flow ไม่ลอยทับแผนที่) */
+.rsc-map-card {
+  position: relative; background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.10);
+}
+.rsc-map-card-x { position: absolute; top: 12px; right: 12px; border: none; background: #F1F5F9; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; color: var(--gray); display: inline-flex; align-items: center; justify-content: center; }
+.rsc-map-card-x:hover { background: #E2E8F0; }
+.rsc-map-card-title { font-size: 17px; font-weight: 800; color: var(--navy); padding-right: 38px; line-height: 1.35; }
+.rsc-map-card-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; font-size: 14px; color: var(--ink); }
+.rsc-map-card-meta span { display: inline-flex; align-items: center; gap: 4px; }
+.rsc-map-card-pickup { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 14px; color: var(--slate); }
+.rsc-map-card-to { margin-top: 6px; font-size: 13px; color: var(--gray); }
+.rsc-map-card-owner { margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--navy); }
+.rsc-map-card-sos { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; color: #B91C1C; font-weight: 700; font-size: 14px; }
+.rsc-map-card-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.rsc-map-card-actions .rsc-btn { flex: 1 1 auto; min-height: 48px; font-size: 15px; }
+.rsc-map-hint { font-size: 13px; color: var(--gray); align-self: center; padding: 0 4px; }
+.rsc-btn.nav { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
+.rsc-btn.nav:hover { background: #DBEAFE; }
+.rsc-btn.nav svg { fill: #1D4ED8; }
+
+/* ฟอร์มปักหมุดเรือ */
+.rsc-pinform textarea.rsc-input { width: 100%; margin-top: 10px; resize: vertical; }
+.rsc-pinform-check { display: flex; align-items: center; gap: 8px; margin: 10px 0; font-size: 13px; color: var(--ink); cursor: pointer; }
+.rsc-pinform .rsc-btn { width: 100%; justify-content: center; }
+.rsc-map-card-sos.warn { color: #B45309; }
+
+/* แถบเลือกประเภท/สถานะเรือ-รถ ขณะแชร์ตำแหน่งสด — อยู่บนแผนที่ กดได้เลย ไม่ต้องเลื่อนจอ */
+.rsc-map-sharebar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 12px; padding: 10px 14px;
+}
+.rsc-sharebar-label { font-size: 14.5px; font-weight: 800; color: #047857; }
+.rsc-map-sharebar .rsc-status-chips { margin-top: 0; flex: 1; gap: 10px; }
+.rsc-map-sharebar .rsc-status-chip {
+  flex: 0 1 auto; min-height: 54px; padding: 10px 20px; font-size: 16px; font-weight: 700; border-width: 2px;
+}
+
+/* ชิปเลือกสถานะหมุดเรือ — กดเลือก ไม่ต้องพิมพ์ */
+.rsc-pinform-label { margin-top: 12px; font-size: 13px; font-weight: 700; color: var(--ink); }
+.rsc-status-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.rsc-status-chip {
+  flex: 1 1 calc(50% - 8px); min-height: 46px; padding: 8px 12px; border-radius: 10px;
+  border: 1px solid var(--border); background: #fff; color: var(--ink);
+  font-size: 14px; font-weight: 600; cursor: pointer; transition: all .12s;
+}
+.rsc-status-chip:hover { background: #F8FAFC; }
+.rsc-status-chip.on { border-color: var(--navy); background: #EFF6FF; color: var(--navy); }
+.rsc-status-chip.danger.on { border-color: #DC2626; background: #FEF2F2; color: #B91C1C; }
+
+/* การ์ดเข้าร่วมทีมกู้ภัยในหน้าโปรไฟล์ */
+.profile-addcode-title { display: flex; align-items: center; gap: 6px; font-weight: 800; color: var(--navy); font-size: 15px; }
+.profile-addcode-form { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.profile-addcode-form .rsc-input { flex: 1; min-width: 160px; }
+.profile-addcode-msg { margin-top: 10px; font-size: 13px; padding: 8px 12px; border-radius: 8px; }
+.profile-addcode-msg.ok { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+.profile-addcode-msg.err { background: #FEF2F2; color: #B91C1C; border: 1px solid #FCA5A5; }
+
+@media (max-width: 760px) {
+  .rsc-map-canvas { height: 54vh; min-height: 320px; }
+  .rsc-map-stage { flex-direction: column; }
+  /* การ์ดรายละเอียด/ฟอร์ม = bottom sheet ลอยทับแผนที่ (กดหมุดแล้วโชว์ทันที ไม่ต้องเลื่อนจอ) */
+  .rsc-map-side {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 1200;
+    width: 100%; max-height: 72vh; overflow-y: auto;
+    padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
+    background: #F8FAFC; border-top: 1px solid var(--border);
+    border-radius: 18px 18px 0 0; box-shadow: 0 -8px 28px rgba(0,0,0,.22);
+    animation: rsc-sheet-up .2s ease-out;
+  }
+  .rsc-map-side::before {
+    content: ''; display: block; width: 40px; height: 4px; margin: 0 auto 10px;
+    background: #CBD5E1; border-radius: 999px;
+  }
+  /* toolbar = กริด 2 คอลัมน์ ปุ่มใหญ่เต็มช่อง แตะง่าย */
+  .rsc-map-toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .rsc-map-toolbar .rsc-btn { width: 100%; min-height: 50px; font-size: 14px; padding: 10px 12px; }
+  .rsc-map-legend { grid-column: 1 / -1; width: 100%; margin-left: 0; justify-content: flex-start; gap: 10px 14px; }
+  .rsc-map-card-actions { flex-direction: column; }
+  .rsc-map-card-actions .rsc-btn { width: 100%; min-height: 50px; }
+  .rsc-map-hint { text-align: center; }
+}
+@keyframes rsc-sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+/* ===== MVP Multi-point Pickup Planning ===== */
+.multi-pin {
+  position: relative;
+  width: 34px;
+  height: 44px;
+  transform: scale(1.08);
+}
+.multi-pin-order {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #111827;
+  color: #fff;
+  border: 2px solid #fff;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 900;
+  box-shadow: 0 2px 6px rgba(0,0,0,.35);
+}
+.rsc-multi-plan {
+  margin-top: 12px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.rsc-multi-plan-title {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--navy);
+  margin-bottom: 8px;
+}
+.rsc-multi-plan ol {
+  margin: 0;
+  padding-left: 20px;
+}
+.rsc-multi-plan li {
+  font-size: 12.5px;
+  color: var(--slate);
+  line-height: 1.55;
+  margin-bottom: 6px;
+}
+.rsc-multi-plan li strong { color: var(--navy); }
+
+/* ===== MVP Multi-point Pickup Planning ===== */
+
+.multi-pin {
+  position: relative;
+  width: 34px;
+  height: 44px;
+  transform: scale(1.08);
+}
+
+.multi-pin-order {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #111827;
+  color: #fff;
+  border: 2px solid #fff;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 900;
+  box-shadow: 0 2px 6px rgba(0,0,0,.35);
+  line-height: 1;
+}
+
+.rsc-multi-plan {
+  margin-top: 12px;
+  border-top: 1px solid var(--border, #e5e7eb);
+  padding-top: 12px;
+}
+
+.rsc-multi-plan-title {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--navy, #0f172a);
+  margin-bottom: 8px;
+}
+
+.rsc-multi-plan ol {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.rsc-multi-plan li {
+  font-size: 12.5px;
+  color: var(--slate, #475569);
+  line-height: 1.55;
+  margin-bottom: 6px;
+}
+
+.rsc-multi-plan li strong {
+  color: var(--navy, #0f172a);
+}
+
+/* ===== Hazard marker / hazard warning / hazard line additions ===== */
+.hazard-pin {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: #fff;
+  border: 3px solid #f97316;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, .28);
+  font-size: 18px;
+}
+
+.hazard-pin span {
+  line-height: 1;
+}
+
+.rsc-hazard-warn {
+  margin-top: 12px;
+  border: 1px solid #fecaca;
+  background: #fff1f2;
+  color: #991b1b;
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.rsc-hazard-warn strong {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.rsc-hazard-warn ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.rsc-hazard-warn li {
+  margin: 4px 0;
+  line-height: 1.45;
+}
+
+.rsc-hazard-ok {
+  margin-top: 12px;
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ===== Manual Detour Point ===== */
+.detour-pin {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: #0EA5E9;
+  color: #fff;
+  border: 3px solid #fff;
+  font-size: 15px;
+  font-weight: 900;
+  box-shadow: 0 3px 10px rgba(14, 165, 233, .45), 0 0 0 4px rgba(14, 165, 233, .22);
+}
